@@ -1,4 +1,22 @@
+# Dependências e arquivos gerados
 node_modules/
 dist/
+.vite/
+
+# Configuração local e credenciais
 .env
-*.sqlite*
+.env.*
+!.env.example
+
+# Banco de dados SQLite e arquivos auxiliares
+*.sqlite
+*.sqlite-journal
+*.sqlite-shm
+*.sqlite-wal
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-shm
+*.sqlite3-wal
+
+# Logs locais
+*.log

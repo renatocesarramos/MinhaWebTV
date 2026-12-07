@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import Hls from 'hls.js';
 import Guide from './Guide';
 import FavoriteChannels from './FavoriteChannels';
-import { ArrowLeft, ArrowRight, CalendarDays, ChevronDown, CircleHelp, Clock, Film, ListVideo, Menu, Play, Search, Share, Star, User, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CalendarDays, ChevronDown, CircleHelp, Clock, Film, ListVideo, Menu, Play, Search, Star, User, X } from 'lucide-react';
 import './style.css';
 
 type Kind = 'live'|'movie'|'series';
@@ -111,7 +111,7 @@ function Player({play,previous,save,close,next}:{play:Playback;previous?:Progres
     }else{el.src=play.url;void el.play().catch(()=>{});}
     return()=>{document.removeEventListener('visibilitychange',visibility);flush();hls.current?.destroy();hls.current=null;el.removeAttribute('src');el.load();};
   },[play]);
-  return <Modal title={play.episode?.title||play.item.title} close={close} wide>
+  return <Modal title={play.episode?.title?`${play.item.title} · ${play.episode.title}`:play.item.title} close={close} wide>
     <video ref={video} controls playsInline onLoadedMetadata={e=>{const el=e.currentTarget;if(previous&&previous.position<el.duration-8)el.currentTime=previous.position;}} onTimeUpdate={e=>persist(e.currentTarget)} onPause={e=>persist(e.currentTarget,true)} onEnded={e=>persist(e.currentTarget,true)} onError={()=>setError('O vídeo está indisponível ou o navegador não suporta seu formato.')}/>
     {error&&<p role="alert">{error}</p>}
     {tracks.audio.length>1&&<label>Áudio <select defaultValue="0" onChange={e=>{if(hls.current)hls.current.audioTrack=+e.target.value;}}>{tracks.audio.map((t,i)=><option key={i} value={i}>{t}</option>)}</select></label>}
@@ -123,17 +123,7 @@ function TitleDetails({item,metadata,close,play,favorite,toggle,loading,error,re
   const dialog=useRef<HTMLDialogElement>(null);
   const episodes=useRef<HTMLElement>(null);
   const [expanded,setExpanded]=useState(false);
-  const [shareStatus,setShareStatus]=useState('');
   useEffect(()=>{const element=dialog.current;element?.showModal();return()=>element?.close();},[]);
-  async function share(){
-    const url=new URL(window.location.pathname,window.location.origin);
-    url.searchParams.set('title',key(item));
-    try{
-      if(navigator.share)await navigator.share({title:item.title,url:url.href});
-      else if(navigator.clipboard){await navigator.clipboard.writeText(url.href);setShareStatus('Link copiado.');}
-      else setShareStatus(url.href);
-    }catch(error){if((error as DOMException).name!=='AbortError')setShareStatus(url.href);}
-  }
   const artwork=metadata?.backdrop||item.backdrop||item.image;
   const genres=(metadata?.genre||item.genre||'').split(/[,|/]/).map(genre=>genre.trim()).filter(Boolean);
   const plot=metadata?.plot||item.plot;
@@ -154,7 +144,7 @@ function TitleDetails({item,metadata,close,play,favorite,toggle,loading,error,re
   ].filter(([,value])=>!!value);
   const jumpToEpisodes=()=>episodes.current?.scrollIntoView({block:'start'});
   return <dialog className="title-details" aria-labelledby="detail-title" ref={dialog} onCancel={e=>{e.preventDefault();close();}}>
-    <div className="detail-toolbar"><button className="icon" aria-label="Compartilhar" onClick={()=>void share()}><Share size={21}/></button><button className="icon" aria-label="Fechar" onClick={close}><X size={24}/></button></div>
+    <div className="detail-toolbar"><button className="icon" aria-label="Fechar" onClick={close}><X size={24}/></button></div>
     <div className="detail-cover">
       {artwork&&<img key={artwork} src={artwork} alt="" onError={e=>{if(item.image&&e.currentTarget.src!==item.image)e.currentTarget.src=item.image;else e.currentTarget.hidden=true;}}/>}
       {item.kind!=='series'&&<button className="detail-play" aria-label="Reproduzir" onClick={()=>play()} disabled={busy}><Play size={29} fill="currentColor"/></button>}
@@ -168,7 +158,6 @@ function TitleDetails({item,metadata,close,play,favorite,toggle,loading,error,re
         {classification&&<span>{classification}</span>}
         {!!rating&&<span className="rating">★ {rating.toLocaleString('pt-BR',{maximumFractionDigits:1})}{metadata?.rating!==undefined?' TMDB':''}</span>}
       </div>
-      {shareStatus&&<p role="status" className="share-status">{shareStatus}</p>}
       {loading&&<p className="detail-status" role="status">Carregando {item.kind==='series'?'sinopse e episódios':'informações'}…</p>}
       {error&&<p role="alert">{error} <button className="text-button" onClick={retry}>Tentar novamente</button></p>}
       {plot&&<div><p className={expanded?'detail-plot':'detail-plot clamped'}>{plot}</p>{plot.length>110&&<button className="detail-expand" aria-expanded={expanded} onClick={()=>setExpanded(value=>!value)}><ChevronDown size={18}/>{expanded?'Mostrar menos':'Mostrar mais'}</button>}</div>}
